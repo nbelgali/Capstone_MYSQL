@@ -9,7 +9,12 @@ from app.services.device_service import DeviceService
 
 @pytest.fixture
 def client(monkeypatch):
-    monkeypatch.setattr(devices, "service", DeviceService(InMemoryDeviceRepository()))
+    service = DeviceService(InMemoryDeviceRepository())
+    monkeypatch.setitem(
+        app.dependency_overrides,
+        devices.get_service,
+        lambda: service,
+    )
     with TestClient(app) as test_client:
         yield test_client
 

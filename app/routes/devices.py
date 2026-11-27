@@ -1,7 +1,11 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
 
+from app.config import DATABASE_URL
+from app.db.session import get_db
 from app.models import AlertResponse, DeviceCreate, DeviceResponse, StatusUpdate
 from app.repositories.device_repository import InMemoryDeviceRepository
+from app.repositories.mysql_device_repository import MySqlDeviceRepository
 from app.services.device_service import (
     DeviceAlreadyExistsError,
     DeviceNotFoundError,
@@ -9,7 +13,13 @@ from app.services.device_service import (
 )
 
 router = APIRouter()
-service = DeviceService(InMemoryDeviceRepository())
+memory_repository = InMemoryDeviceRepository()
+
+
+def get_service(db: Session | None = Depends(get_db)) -> DeviceService:
+    if DATABASE_URL and db is not None:
+        return DeviceService(MySqlDeviceRepository(db))
+    return DeviceService(memory_repository)
 
 
 @router.post(
@@ -18,7 +28,9 @@ service = DeviceService(InMemoryDeviceRepository())
     status_code=status.HTTP_201_CREATED,
     responses={409: {"description": "Device ID already exists"}},
 )
-async def register_device(device: DeviceCreate) -> DeviceResponse:
+def register_device(
+    device: DeviceCreate, service: DeviceService = Depends(get_service)
+) -> DeviceResponse:
     try:
         return service.register(device)
     except DeviceAlreadyExistsError as error:
@@ -26,7 +38,7 @@ async def register_device(device: DeviceCreate) -> DeviceResponse:
 
 
 @router.get("/devices", response_model=list[DeviceResponse])
-async def list_devices() -> list[DeviceResponse]:
+def list_devices(service: DeviceService = Depends(get_service)) -> list[DeviceResponse]:
     return service.list()
 
 
@@ -35,7 +47,7 @@ async def list_devices() -> list[DeviceResponse]:
     response_model=DeviceResponse,
     responses={404: {"description": "Device not found"}},
 )
-async def get_device(device_id: str) -> DeviceResponse:
+def get_device(device_id: str, service: DeviceService = Depends(get_service)) -> DeviceResponse:
     try:
         return service.get(device_id)
     except DeviceNotFoundError as error:
@@ -47,7 +59,11 @@ async def get_device(device_id: str) -> DeviceResponse:
     response_model=DeviceResponse,
     responses={404: {"description": "Device not found"}},
 )
-async def update_device_status(device_id: str, update: StatusUpdate) -> DeviceResponse:
+def update_device_status(
+    device_id: str,
+    update: StatusUpdate,
+    service: DeviceService = Depends(get_service),
+) -> DeviceResponse:
     try:
         return service.update_status(device_id, update)
     except DeviceNotFoundError as error:
@@ -55,7 +71,7 @@ async def update_device_status(device_id: str, update: StatusUpdate) -> DeviceRe
 
 
 @router.get("/alerts", response_model=list[AlertResponse])
-async def list_alerts() -> list[AlertResponse]:
+def list_alerts(service: DeviceService = Depends(get_service)) -> list[AlertResponse]:
     return service.list_alerts()
 
 

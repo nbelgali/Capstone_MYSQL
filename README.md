@@ -2,7 +2,7 @@
 
 # NetPulse
 
-A small FastAPI network-monitoring architecture exercise. It does not ping devices or use a database; devices and alerts exist only in memory and disappear when the application process restarts.
+A small FastAPI network-monitoring architecture exercise. It does not ping real devices. In-memory storage is the default; optional MySQL storage persists data across application restarts.
 
 ## Setup and run
 
@@ -61,3 +61,18 @@ git push -u origin main
 ```
 
 GitHub may ask you to authenticate. If the remote already has commits, do not force-push: inspect its contents and integrate its history first, or use a new repository. If `origin` already exists, inspect it with `git remote -v` before changing it.
+
+## Optional MySQL persistence
+
+Install and start MySQL, create a database and user, then copy `.env.example` to `.env` and set your own credentials. `.env` is ignored by Git; do not commit database passwords. With no database URL configured, the API continues to use in-memory storage.
+
+Apply the included migrations from the project root:
+
+```bash
+alembic upgrade head
+alembic current
+```
+
+The initial migration creates `devices` and `alerts`; the next adds nullable `devices.location`. To preview SQL without connecting to MySQL, set `DATABASE_URL` and run `alembic upgrade head --sql`. For future model changes, generate and apply a migration with `alembic revision --autogenerate -m "describe schema change"` and `alembic upgrade head`; use `alembic downgrade -1` to reverse the latest migration.
+
+The API selects MySQL when `.env` supplies a `DATABASE_URL` (or `MYSQL_HOST`); otherwise it retains the in-memory repository. Tests use memory by default. To run the optional MySQL integration test, create a dedicated database ending in `_test`, set `NETPULSE_TEST_DATABASE_URL` to it, and run `python -m pytest -q`. The integration fixture drops its tables, so never point it at a non-test database.
