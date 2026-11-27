@@ -1,4 +1,4 @@
-# Capstone
+# Capstone_MySQL
 
 # NetPulse
 
