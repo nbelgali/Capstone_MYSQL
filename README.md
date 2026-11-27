@@ -1,3 +1,5 @@
+# Capstone
+
 # NetPulse
 
 A small FastAPI network-monitoring architecture exercise. It does not ping devices or use a database; devices and alerts exist only in memory and disappear when the application process restarts.
@@ -54,7 +56,7 @@ git init
 git add .
 git commit -m "Build NetPulse monitoring API"
 git branch -M main
-git remote add origin https://github.com/Sandhya2904/Capstone.git
+git remote set-url origin https://github.com/nbelgali/Capstone.git
 git push -u origin main
 ```
 
